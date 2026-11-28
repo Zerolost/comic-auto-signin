@@ -22,7 +22,7 @@ jobs:
             ios/build.sh
             ios/check.sh
             ios/test
-            ios/resources
+            ios/AppAssets.xcassets
       - name: Checkout selected Swift source branch
         uses: actions/checkout@v4
         with:
