@@ -1,0 +1,62 @@
+name: QQ 群图投递 · 构建 IPA
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: App source branch
+        required: true
+        type: string
+        default: build/qqbot-50-batch-20261129
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - name: Checkout build scripts and workflow revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ios/build.sh
+            ios/check.sh
+            ios/test
+            ios/resources
+      - name: Checkout selected Swift source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          path: source
+          persist-credentials: false
+          sparse-checkout: ios/ConsoleKit
+      - name: Combine current scripts with requested source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -R source/ios/ConsoleKit ios/
+      - name: Select Xcode 26
+        shell: bash
+        run: |
+          set -euo pipefail
+          for x in /Applications/Xcode_26*.app /Applications/Xcode.app; do
+            if [[ -d "$x/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs" ]] && DEVELOPER_DIR="$x/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version | grep -q '^26\.'; then
+              echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Compile arm64 iOS app and package IPA
+        shell: bash
+        run: bash ios/build.sh
+      - name: Run mocked production-path integration suite
+        shell: bash
+        run: bash ios/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QQBotConsole-50-unsigned
+          path: |
+            dist/QQBotConsole-2.0.ipa
+            dist/QQBotConsole-2.0.ipa.sha256
+          if-no-files-found: error
+          compression-level: 0
