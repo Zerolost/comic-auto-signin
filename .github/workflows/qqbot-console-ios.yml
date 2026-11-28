@@ -1,4 +1,4 @@
-name: QQ 群图投递 · 构建 IPA
+name: QQ 群图投递 · 构建 IPA 50 图
 on:
   push:
     branches: [main]
