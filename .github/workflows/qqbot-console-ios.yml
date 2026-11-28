@@ -1,7 +1,7 @@
 name: QQBotConsole · 50 图手动发送
 on:
   push:
-    branches: [build/qqbot-console-ios26]
+    branches: [build/qqbot-console-ios26, build/qqbot-50-batch-20261129]
     paths: ['ios/**', '.github/workflows/qqbot-console-ios.yml']
   workflow_dispatch:
 permissions:
