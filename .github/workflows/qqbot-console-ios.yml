@@ -17,27 +17,22 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
-      - name: Checkout build scripts and workflow revision
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            ios/build.sh
-            ios/check.sh
-            ios/test
-            ios/AppAssets.xcassets
-      - name: Checkout selected Swift source branch
+      - name: Checkout selected app source and build files
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.branch }}
-          path: source
           persist-credentials: false
-          sparse-checkout: ios/ConsoleKit
-      - name: Combine current scripts with requested source
+          sparse-checkout: |
+            ios
+          sparse-checkout-cone-mode: false
+      - name: Confirm selected source branch is valid
         shell: bash
         run: |
           set -euo pipefail
-          cp -R source/ios/ConsoleKit ios/
+          test -s ios/build.sh
+          test -s ios/check.sh
+          test -d ios/ConsoleKit
+          test -d ios/AppAssets.xcassets/AppIcon.appiconset
       - name: Select Xcode 26
         shell: bash
         run: |
