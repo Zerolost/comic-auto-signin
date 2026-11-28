@@ -8,14 +8,13 @@ stage=$(mktemp -d)
 app="$stage/Payload/QQBotConsole.app"
 mkdir -p "$app" dist
 xcrun --sdk iphoneos swiftc -sdk "$sdk" -target arm64-apple-ios26.0 -swift-version 5 -parse-as-library -O -module-name QQBotConsole ios/ConsoleKit/*.swift -o "$app/QQBotConsole"
-cat > ios/resources/Contents.json <<'JSON'
-{"info":{"author":"xcode","version":1}}
-JSON
-xcrun --sdk iphoneos actool ios/resources --compile "$app" --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist "$stage/asset-info.plist"
-python3 - "$app" <<'PY'
+xcrun --sdk iphoneos actool ios/AppAssets.xcassets --compile "$app" --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist "$stage/asset-info.plist"
+python3 - "$app" "$stage/asset-info.plist" <<'PY'
 import os, pathlib, plistlib, sys
 p = pathlib.Path(sys.argv[1])
-info = dict(CFBundleIdentifier='com.zerolost.qqbotconsole',CFBundleExecutable='QQBotConsole',CFBundleName='QQBotConsole',CFBundleDisplayName='群图投递',CFBundlePackageType='APPL',CFBundleInfoDictionaryVersion='6.0',CFBundleShortVersionString='2.0',CFBundleVersion=os.environ.get('GITHUB_RUN_NUMBER','2'),MinimumOSVersion='26.0',LSRequiresIPhoneOS=True,CFBundleSupportedPlatforms=['iPhoneOS'],UIDeviceFamily=[1],UILaunchScreen={},UIApplicationSceneManifest={'UIApplicationSupportsMultipleScenes':False},UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],ASSETCATALOG_COMPILER_APPICON_NAME='AppIcon')
+info = dict(CFBundleIdentifier='com.zerolost.qqbotconsole',CFBundleExecutable='QQBotConsole',CFBundleName='QQBotConsole',CFBundleDisplayName='群图投递',CFBundlePackageType='APPL',CFBundleInfoDictionaryVersion='6.0',CFBundleShortVersionString='2.0',CFBundleVersion=os.environ.get('GITHUB_RUN_NUMBER','2'),MinimumOSVersion='26.0',LSRequiresIPhoneOS=True,CFBundleSupportedPlatforms=['iPhoneOS'],UIDeviceFamily=[1],UILaunchScreen={},UIApplicationSceneManifest={'UIApplicationSupportsMultipleScenes':False},UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'])
+partial = pathlib.Path(sys.argv[2])
+if partial.exists(): info.update(plistlib.loads(partial.read_bytes()))
 (p/'Info.plist').write_bytes(plistlib.dumps(info))
 PY
 plutil -lint "$app/Info.plist"
