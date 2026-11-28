@@ -6,7 +6,9 @@ import zlib
 tmp = Path(sys.argv[1])
 source = Path(sys.argv[2]) if len(sys.argv) > 2 else Path('ios/ConsoleKit')
 output = tmp / 'src'
+fixtures = tmp / 'images'
 output.mkdir(parents=True, exist_ok=True)
+fixtures.mkdir(parents=True, exist_ok=True)
 for name in ('Models.swift', 'Network.swift', 'GitHubClient.swift', 'Keychain.swift', 'Settings.swift', 'QQClient.swift', 'SendController.swift', 'LibraryModel.swift'):
     content = (source / name).read_text()
     if name == 'Network.swift':

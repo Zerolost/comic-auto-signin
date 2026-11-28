@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if ! command -v xcrun >/dev/null 2>&1; then
+  echo "ERROR: ios/check.sh requires macOS with Xcode command-line tools (xcrun). No app/network request was made." >&2
+  exit 2
+fi
 python3 ios/test/build_assert.py
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

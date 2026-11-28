@@ -176,10 +176,7 @@ final class SendController: ObservableObject {
 
             let qq = QQClient(credentials: job.credentials)
             _ = try await Retry.safe(attempts: 2) { try await qq.token() }
-            let removed = try await Retry.safe(attempts: 2) { try await reclaim(client: qq, registry: registry, needed: verified.count) }
-            if removed > 0 {
-                append(.info, "回收了 \(removed) 张本 App 已用过的素材，为本次上传腾出名额")
-            }
+            try await requireMediaCapacity(client: qq, needed: verified.count)
 
             phase = .sending
             append(.info, "开始发送：每张一条消息，间隔 4 秒")
@@ -206,12 +203,6 @@ final class SendController: ObservableObject {
                 ledger.mark(image, repository: job.repository, groupTag: job.groupTag, state: .sent)
                 if let identifier = media.identifier {
                     registry.markUsed(identifier)
-                    do {
-                        try await qq.deleteMedia(id: identifier)
-                        registry.forget(identifier)
-                    } catch {
-                        append(.warning, "消息已确认，但暂时无法回收刚才上传的素材")
-                    }
                 }
                 completed += 1
                 append(.success, "已发送 \(completed)/\(verified.count) · \(image.name)（批次第 \(skipped + completed)/\(total) 张）")
@@ -277,22 +268,11 @@ final class SendController: ObservableObject {
         return result
     }
 
-    private func reclaim(client: QQClient, registry: MediaRegistry, needed: Int) async throws -> Int {
-        var removed = 0
-        for id in registry.reclaimable().prefix(60) {
-            do {
-                try await client.deleteMedia(id: id)
-                registry.forget(id)
-                removed += 1
-            } catch {
-                append(.warning, "有一张本 App 上传的旧素材暂时无法回收，已跳过")
-            }
-        }
-        let total = try await client.mediaTotal()
+    private func requireMediaCapacity(client: QQClient, needed: Int) async throws {
+        let total = try await Retry.safe(attempts: 2) { try await client.mediaTotal() }
         guard total + needed <= QQClient.mediaCapacity else {
-            throw ConsoleFailure.configuration("QQ 素材库只剩 \(max(0, QQClient.mediaCapacity - total)) 个名额，本次需要 \(needed) 个；只会清理本 App 上传的素材，请稍后再试。")
+            throw ConsoleFailure.configuration("QQ 素材库有 \(QQClient.mediaCapacity - total) 个空位，本次 50 张需预留 50 个。已停止发送，没有删除任何素材。请在官方平台清理旧素材或稍后重试。")
         }
-        return removed
     }
     private func append(_ level: LogEntry.Level, _ text: String) {
         logs.append(LogEntry(level: level, text: LogRedactor.shared.clean(text, limit: 220)))
