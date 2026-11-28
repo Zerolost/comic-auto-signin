@@ -1,5 +1,8 @@
 name: QQ 群图投递 · 构建 IPA
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/qqbot-console-ios.yml']
   workflow_dispatch:
     inputs:
       branch:
